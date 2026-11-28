@@ -22,6 +22,11 @@ Upload the contents of the generated `dist/` folder to the web root for
 `transpo24.com`. The project is static: it needs Nginx or another web server,
 but no Node.js process in production.
 
+The contact form sends submissions through `POST https://api.transpo24.com/contact`
+in production. During local Vite development it uses `http://localhost:3001/contact`.
+Set `VITE_API_BASE_URL` to override either address. Configure the API's Resend
+settings as described in the API README; the public site contains no email secret.
+
 The production server must permanently redirect `http` and `www` requests to
 `https://transpo24.com`. It should also return a real `404` status for unknown
 paths instead of rewriting every request to `index.html`. The SPA entry-point

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import LegalPage from "./LegalPage";
 import AccountDeletionPage from "./AccountDeletionPage";
@@ -55,6 +55,33 @@ function Mark({ compact = false }: { compact?: boolean }) {
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [contactState, setContactState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  async function submitContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (contactState === "sending") return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    setContactState("sending");
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:3001" : "https://api.transpo24.com");
+      const response = await fetch(`${apiBase.replace(/\/$/, "")}/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: fields.get("name"),
+          email: fields.get("email"),
+          message: fields.get("message"),
+          website: fields.get("website"),
+        }),
+      });
+      if (!response.ok) throw new Error("Contact request failed");
+      form.reset();
+      setContactState("sent");
+    } catch {
+      setContactState("error");
+    }
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -160,17 +187,40 @@ function Home() {
         </div>
       </div></section>
 
+      <section className="section contact-section" id="contact"><div className="container contact-grid">
+        <div className="contact-intro reveal">
+          <span className="kicker">GET IN TOUCH</span>
+          <h2>Let&apos;s get<br /><em>moving.</em></h2>
+          <p>Questions about a delivery or our services? Send us a message and our team will get back to you.</p>
+          <a className="contact-email" href="mailto:info@transpo24.com">info@transpo24.com <ArrowIcon /></a>
+        </div>
+        <form className="contact-form reveal" onSubmit={submitContact}>
+          <div className="contact-form-top"><span>YOUR MESSAGE</span><span>01 / 01</span></div>
+          <div className="contact-field-row">
+            <label htmlFor="contact-name">Your name<input id="contact-name" name="name" type="text" autoComplete="name" minLength={2} maxLength={100} required placeholder="Your name" /></label>
+            <label htmlFor="contact-email">Email address<input id="contact-email" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" /></label>
+          </div>
+          <label htmlFor="contact-message">How can we help?<textarea id="contact-message" name="message" rows={6} minLength={10} maxLength={5000} required placeholder="Tell us what you need..." /></label>
+          <div className="contact-honeypot" aria-hidden="true"><label htmlFor="contact-website">Website<input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
+          <div className="contact-form-bottom">
+            <p>By sending a message, you agree to our <a href="/privacy">Privacy Policy</a>.</p>
+            <button className="button button-primary" type="submit" disabled={contactState === "sending"}>{contactState === "sending" ? "Sending..." : "Send message"} <ArrowIcon /></button>
+          </div>
+          <p className={`contact-status ${contactState}`} role="status" aria-live="polite">{contactState === "sent" ? "Thanks! Your message has been sent." : contactState === "error" ? <>We couldn&apos;t send your message. Please try again or <a href="mailto:info@transpo24.com">email us directly</a>.</> : ""}</p>
+        </form>
+      </div></section>
+
       <section className="download-section" id="download"><div className="container download-shell reveal">
         <div className="download-copy"><span className="kicker light-kicker">TRANSPORT IN YOUR POCKET</span><h2>Download<br />the <em>app.</em></h2><p>Available on iOS and Android. Book, track, and manage all your deliveries from your phone.</p><div className="store-buttons"><a href="#">● <span><small>Download on the</small>App Store</span></a><a href="#">▶ <span><small>GET IT ON</small>Google Play</span></a></div></div>
         <div className="phone-stage"><div className="phone-orbit" /><div className="phone"><div className="phone-notch" /><div className="phone-screen"><div className="app-head"><Mark compact /><span>Hi, Ahmed<br /><strong>What are we moving?</strong></span></div><div className="app-services"><span>🚗<small>Vehicle</small></span><span>🏍<small>Bike</small></span><span>📦<small>Goods</small></span><span>🛋<small>Home</small></span></div><div className="app-route"><small>PICKUP</small><strong>Basel, Switzerland</strong><i /><small>DESTINATION</small><strong>Zurich, Switzerland</strong></div><button>Find a driver →</button></div></div><div className="app-float top-float"><small>DRIVER FOUND</small><strong>12 sec</strong></div><div className="app-float bottom-float"><span>✓</span> Fully insured</div></div>
       </div></section>
 
-      <footer id="contact"><div className="container">
+      <footer><div className="container">
         <div className="footer-grid">
           <div className="footer-brand"><a className="brand" href="#home"><Mark /></a><p>Your trusted partner for all transport needs. Fast, reliable, and available 24/7.</p></div>
           <div><h4>Services</h4><a href="#services">Vehicle Transport</a><a href="#services">Motorcycle Delivery</a><a href="#services">Goods Shipping</a><a href="#services">Home Moving</a></div>
           <div><h4>Company</h4><a href="#">About Us</a><a href="#">Careers</a><a href="#">Blog</a><a href="#">Press</a></div>
-          <div><h4>Contact</h4><a href="mailto:privacy@transpo24.ch">privacy@transpo24.ch</a><a href="mailto:info@transpo24.ch">info@transpo24.ch</a><span>Basel, Switzerland</span></div>
+          <div><h4>Contact</h4><a href="mailto:privacy@transpo24.ch">privacy@transpo24.ch</a><a href="mailto:info@transpo24.com">info@transpo24.com</a><span>Basel, Switzerland</span></div>
         </div>
         <div className="footer-bottom"><span>© 2026 Transpo24. All rights reserved.</span><div><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/account-deletion">Delete account</a><a href="/cookies">Cookies & tracking</a></div></div>
       </div></footer>

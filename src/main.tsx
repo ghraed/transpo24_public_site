@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./globals.css";
 import "./lower.css";
+import "./contact.css";
 import "./routes.css";
 import { applyRouteSeo } from "./seo";
 
